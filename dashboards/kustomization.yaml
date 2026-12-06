@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: stream
+
+# ConfigMaps are consumed by the Grafana sidecar watching grafana_dashboard=1.
+# The generator is intentionally reproducible: run `node generate.mjs` first.
+configMapGenerator:
+  - name: grafana-dashboard-stream-api
+    files:
+      - stream-api.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+  - name: grafana-dashboard-stream-analytics
+    files:
+      - stream-analytics.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+  - name: grafana-dashboard-stream-kubernetes
+    files:
+      - stream-kubernetes.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+
+generatorOptions:
+  disableNameSuffixHash: true

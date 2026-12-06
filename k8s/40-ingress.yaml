@@ -1,0 +1,25 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: stream-api
+  namespace: stream
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: stream.localhost
+      http:
+        paths:
+          - path: /metrics
+            pathType: Prefix
+            backend:
+              service:
+                name: stream-api
+                port:
+                  name: http
+          - path: /analyze
+            pathType: Prefix
+            backend:
+              service:
+                name: stream-api
+                port:
+                  name: http

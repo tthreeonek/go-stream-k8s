@@ -1,0 +1,37 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: stream-api
+  namespace: stream
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames: [stream]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: stream-api
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: stream-api
+  namespace: stream
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: stream-api
+      rules:
+        - alert: StreamAnomaliesOverFivePerMinute
+          expr: sum(rate(stream_anomalies_total[1m])) > 5
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: Stream anomaly rate is over five per minute
+            description: stream_anomalies_total is {{ $value | humanize }}/s (threshold is 5/min).
