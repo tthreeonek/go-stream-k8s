@@ -24,6 +24,7 @@ type result struct {
 
 type summary struct {
 	URL           string      `json:"url"`
+	Host          string      `json:"host,omitempty"`
 	Method        string      `json:"method"`
 	Started       time.Time   `json:"started_utc"`
 	Ended         time.Time   `json:"ended_utc"`
@@ -42,8 +43,8 @@ type summary struct {
 	P99MS         float64     `json:"p99_ms_success"`
 }
 
-func run(ctx context.Context, client *http.Client, target, method string, rate, seconds, workers int) summary {
-	s := summary{URL: target, Method: method, TargetRPS: rate, Scheduled: rate * seconds, Status: map[int]int{}}
+func run(ctx context.Context, client *http.Client, target, host, method string, rate, seconds, workers int) summary {
+	s := summary{URL: target, Host: host, Method: method, TargetRPS: rate, Scheduled: rate * seconds, Status: map[int]int{}}
 	jobs := make(chan int, workers)
 	results := make(chan result, workers)
 	var wg sync.WaitGroup
@@ -64,6 +65,9 @@ func run(ctx context.Context, client *http.Client, target, method string, rate, 
 				if err != nil {
 					results <- result{}
 					continue
+				}
+				if host != "" {
+					req.Host = host
 				}
 				if body != nil {
 					req.Header.Set("Content-Type", "application/json")
@@ -148,6 +152,7 @@ func run(ctx context.Context, client *http.Client, target, method string, rate, 
 
 func main() {
 	target := flag.String("url", "http://127.0.0.1:8080/metrics", "HTTP URL on the local stand")
+	host := flag.String("host", "", "optional HTTP Host for the local ingress")
 	method := flag.String("method", "POST", "POST with synthetic metrics, or GET")
 	rate := flag.Int("rps", 500, "target requests per second")
 	seconds := flag.Int("seconds", 60, "duration in seconds")
@@ -166,7 +171,7 @@ func main() {
 	defer transport.CloseIdleConnections()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(*seconds+5)*time.Second)
 	defer cancel()
-	s := run(ctx, client, *target, *method, *rate, *seconds, *workers)
+	s := run(ctx, client, *target, *host, *method, *rate, *seconds, *workers)
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 	_ = enc.Encode(s)

@@ -28,10 +28,10 @@ spec:
     - name: stream-api
       rules:
         - alert: StreamAnomaliesOverFivePerMinute
-          expr: sum(rate(stream_anomalies_total[1m])) > 5
+          expr: 60 * sum(rate(stream_anomalies_total[1m])) > 5
           for: 2m
           labels:
             severity: warning
           annotations:
             summary: Stream anomaly rate is over five per minute
-            description: stream_anomalies_total is {{ $value | humanize }}/s (threshold is 5/min).
+            description: stream_anomalies_total is {{ $value | humanize }}/min (threshold is 5/min).

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-URL=${STREAM_URL:-http://127.0.0.1:8083}
+URL=${STREAM_URL:-http://127.0.0.1:8080}
+HOST=${STREAM_HOST:-stream.localhost}
 BENCH=${BENCH:-./streambench}
 OUT=${1:-bench-results}
 mkdir -p "$OUT"
@@ -27,8 +28,8 @@ watch_hpa > "$OUT/hpa-watch.txt" 2>&1 &
 observer=$!
 trap 'kill "$observer" 2>/dev/null || true' EXIT
 status=0
-run ingest-500 -url "$URL/metrics" -rps 500 -seconds 300 -workers 16 -min-success-pct 99 -max-p95-ms 50 || status=1
-run ingest-1100 -url "$URL/metrics" -rps 1100 -seconds 60 -workers 20 -min-success-rps 1000 -min-success-pct 99 -max-p95-ms 50 || status=1
+run ingest-500 -url "$URL/metrics" -host "$HOST" -rps 500 -seconds 300 -workers 32 -min-success-pct 99 -max-p95-ms 50 || status=1
+run ingest-1100 -url "$URL/metrics" -host "$HOST" -rps 1100 -seconds 60 -workers 64 -min-success-rps 1000 -min-success-pct 99 -max-p95-ms 50 || status=1
 show > "$OUT/after.txt"
 kubectl -n "$NS" describe hpa stream-api > "$OUT/hpa-describe.txt"
 kubectl -n "$NS" get events --sort-by=.metadata.creationTimestamp > "$OUT/events.txt"

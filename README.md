@@ -69,10 +69,10 @@ while IFS= read -r line; do
 done < samples.ndjson
 
 # Нагрузочный тест локального сервиса с целевой частотой 1200 запросов/с.
-go run ./bench -url http://127.0.0.1:8080/metrics -method POST -rps 1200 -seconds 30 -min-success-rps 1000
+go run ./bench -url http://127.0.0.1:8080/metrics -host stream.localhost -method POST -rps 1200 -seconds 30 -min-success-rps 1000
 # После отправки измерений сравнить два отдельных прогона чтения.
-go run ./bench -url http://127.0.0.1:8080/analyze -method GET -rps 500 -seconds 15
-go run ./bench -url 'http://127.0.0.1:8080/analyze?cache=off' -method GET -rps 500 -seconds 15
+go run ./bench -url http://127.0.0.1:8080/analyze -host stream.localhost -method GET -rps 500 -seconds 15
+go run ./bench -url 'http://127.0.0.1:8080/analyze?cache=off' -host stream.localhost -method GET -rps 500 -seconds 15
 ```
 
 Нагрузочный генератор выводит фактические успешные запросы/с, число пропусков генератора, статусы и задержки p50/p95/p99. Целевой RPS — параметр нагрузки, а не измеренный результат. Для сравнения кэша не меняйте снимок во время двух прогонов, убедитесь в наличии попаданий (`hit`) и считайте метрики отдельно по сценариям. Те же команды для локального запуска без `make` работают из PowerShell; цикл с `while` выше предназначен для Bash.
@@ -81,8 +81,8 @@ go run ./bench -url 'http://127.0.0.1:8080/analyze?cache=off' -method GET -rps 5
 
 ## Фактическая среда сдачи
 
-Проверка выполнена на выделенном VPS `77.73.135.105` (Ubuntu 26.04 LTS, 1 vCPU, 2 ГБ RAM) с Kind 0.30 и Kubernetes v1.36.4. Yandex Cloud, VK Cloud и Killercoda не использовались. На VPS фактически работают Kind, Redis, NGINX Ingress, metrics-server, Deployment `stream-api` с двумя репликами и HPA 2–5 по CPU 70%. Grafana и Prometheus-манифесты и Helm-команды подготовлены, однако на ограниченном стенде их длительная одновременная работа вытесняет системные компоненты; перед финальными нагрузочными замерами тяжёлый мониторинг был остановлен, чтобы не искажать результаты. Это ограничение стенда отражено в отчёте, а не скрыто.
+Финальная проверка выполнена на выделенном VPS `46.226.162.214` (Ubuntu 26.04 LTS, 8 vCPU, 15 ГиБ RAM, 237 ГБ SSD) с Kind 0.33.0 и Kubernetes v1.36.4. Yandex Cloud, VK Cloud и Killercoda не использовались. На VPS работают Kind, Redis через Helm, NGINX Ingress, metrics-server, kube-prometheus-stack (Prometheus, Grafana, Alertmanager), Deployment `stream-api` с двумя репликами и HPA 2–5 по CPU 70%.
 
-Ingress слушает только `127.0.0.1:8080`; запросы используют заголовок `Host: stream.localhost`. pprof доступен только через port-forward на сервисный порт 6060 и не включён в Ingress. Секрет Redis создаётся установщиком на VPS и не хранится в репозитории.
+Ingress слушает только `127.0.0.1:8080`; запросы используют заголовок `Host: stream.localhost`. Prometheus, Grafana и Alertmanager доступны через локальные SSH port-forward. pprof доступен только через port-forward на сервисный порт 6060 и не включён в Ingress. Секрет Redis создаётся установщиком на VPS и не хранится в репозитории.
 
-Официальные измерения и логи сохраняются отдельно от исходников в локальном комплекте сдачи. Не следует подменять результаты `wrk` целевым RPS: в отчёте отдельно приведены целевая частота, фактический RPS, статусы и перцентили.
+Нагрузочный генератор поддерживает заголовок Host (`-host stream.localhost`), поэтому тест проходит через тот же NGINX Ingress, что и пользовательский запрос. Официальные измерения, логи и настоящие снимки окон сохраняются отдельно от исходников в локальном комплекте сдачи. В отчёте отдельно приводятся целевая частота, фактический успешный RPS, статусы и перцентили.

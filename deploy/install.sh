@@ -60,11 +60,16 @@ helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheu
   --version "$PROMETHEUS_STACK_VERSION" \
   --set grafana.enabled=true \
   --set grafana.sidecar.dashboards.enabled=true \
+  --set grafana.sidecar.dashboards.searchNamespace=ALL \
   --set grafana.sidecar.datasources.enabled=true \
+  --set grafana.sidecar.datasources.uid=prometheus \
   --set prometheus.prometheusSpec.serviceMonitorSelectorNilUsesHelmValues=false \
   --set prometheus.prometheusSpec.ruleSelectorNilUsesHelmValues=false \
   --set prometheus.prometheusSpec.serviceMonitorNamespaceSelector={} \
   --set prometheus.prometheusSpec.ruleNamespaceSelector={} \
+  --set prometheus.prometheusSpec.scrapeInterval=15s \
+  --set prometheus.prometheusSpec.enableAdminAPI=false \
+  --set prometheus.prometheusSpec.retention=3d \
   --set prometheus.prometheusSpec.resources.requests.cpu=50m \
   --set prometheus.prometheusSpec.resources.requests.memory=256Mi \
   --set prometheus.prometheusSpec.resources.limits.cpu=300m \
@@ -91,10 +96,11 @@ helm upgrade --install nginx-ingress nginx-stable/nginx-ingress --namespace ingr
 kubectl apply --server-side -f "$ROOT/k8s/20-stream-api.yaml"
 kubectl apply --server-side -f "$ROOT/k8s/30-monitoring.yaml"
 kubectl apply --server-side -f "$ROOT/k8s/40-ingress.yaml"
+kubectl apply -k "$ROOT/dashboards"
+kubectl -n stream rollout status deployment/stream-api --timeout=180s
 
 cat <<MSG
-Installed Kind cluster $CLUSTER_NAME.
-API access is private localhost only: kubectl port-forward -n stream svc/stream-api 8080:8080
+Installed Kind cluster $CLUSTER_NAME. All example forwards bind to loopback.
 Prometheus: kubectl port-forward -n monitoring svc/kube-prometheus-stack-prometheus 9090:9090
 Grafana: kubectl port-forward -n monitoring svc/kube-prometheus-stack-grafana 3000:80
 Ingress: http://127.0.0.1:8080 (Host: stream.localhost; paths /metrics and /analyze)
